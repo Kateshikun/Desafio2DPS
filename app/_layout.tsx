@@ -1,24 +1,41 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect} from 'react';
+import { AppProvider } from '../context/AppContext';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function AuthWrapper({ children }: { children: any }) {
+  const router = useRouter();
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+//En teoria, aqui se deberia validar si entra la persona o no
+//Esta funcion sirve como un filtro en donde tiene que pasar si o si el login cuando se inicia la app
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        router.replace('/login');
+      } catch (error) {
+        console.error('Error en auth:', error);
+        router.replace('/login');
+      }
+    };
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+    checkAuth();
+  }, [router]);
 
+  //Si los datos estuvieran bien entonces renderizamos el siguiente stack
+  return <>{children}</>;
+}
+
+export default function RootLayout({ children }: { children: any }) {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <AppProvider>
+      <AuthWrapper>
+        <Stack screenOptions={{ headerShown: false }}> //Stack con pantallas principales
+          <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} /> // (tabs) significa que esa carpeta no es rutable, sive para organizar
+          <Stack.Screen name="add-transaction" options={{ headerShown: false }} />
+          <Stack.Screen name="transaction/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="modal" options={{ headerShown: false, presentation: 'modal' }} />
+        </Stack>
+      </AuthWrapper>
+    </AppProvider>
   );
 }

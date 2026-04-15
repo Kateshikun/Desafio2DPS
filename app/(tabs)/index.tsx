@@ -1,98 +1,230 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { FloatingActionButton } from '@/components/FloatingActionButton';
+import { BORDER_RADIUS, Colors, SPACING } from '@/constants/colors';
+import { useAppContext } from '@/context/AppContext';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function DashboardScreen() {
+  const router = useRouter();
+  const { 
+    profile, 
+    getTotalBalance, 
+    getTotalIncome, 
+    getTotalExpenses, 
+    transactions,
+    isLoading 
+  } = useAppContext();
 
-export default function HomeScreen() {
+  // Mostrar pantalla de carga mientras se cargan los datos
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.loadingText}>Cargando...</Text>
+      </View>
+    );
+  }
+
+  // Obtener las últimas 5 transacciones
+  const recentTransactions = transactions.slice(0, 5);
+
+  // Formatear moneda simple
+  const formatCurrency = (amount: number) => {
+    return `$${amount.toFixed(2)}`;
+  };
+
+  // Formatear fecha simple
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <ScrollView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Hola, {profile.name}</Text>
+        <Text style={styles.subtitle}>Tu balance total</Text>
+      </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* Tarjeta de balance principal */}
+      <View style={styles.balanceCard}>
+        <Text style={styles.balanceAmount}>
+          {formatCurrency(getTotalBalance())}
+        </Text>
+        <View style={styles.balanceRow}>
+          <View style={styles.balanceItem}>
+            <Text style={[styles.balanceLabel, { color: Colors.light.income }]}>
+              Ingresos
+            </Text>
+            <Text style={[styles.balanceValue, { color: Colors.light.income }]}>
+              +{formatCurrency(getTotalIncome())}
+            </Text>
+          </View>
+          <View style={styles.balanceItem}>
+            <Text style={[styles.balanceLabel, { color: Colors.light.expense }]}>
+              Gastos
+            </Text>
+            <Text style={[styles.balanceValue, { color: Colors.light.expense }]}>
+              -{formatCurrency(getTotalExpenses())}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Transacciones recientes */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Transacciones Recientes</Text>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/transactions')}>
+            <Text style={styles.seeAllText}>Ver todas</Text>
+          </TouchableOpacity>
+        </View>
+        {recentTransactions.map(transaction => (
+          <TouchableOpacity 
+            key={transaction.id} 
+            style={styles.transactionItem}
+            onPress={() => router.push(`/transaction/${transaction.id}`)}
+          >
+            <View style={styles.transactionInfo}>
+              <Text style={styles.transactionCategory}>
+                {transaction.category}
+              </Text>
+              <Text style={styles.transactionDescription}>
+                {transaction.description}
+              </Text>
+            </View>
+            <Text style={[
+              styles.transactionAmount,
+              { color: transaction.type === 'income' ? Colors.light.income : Colors.light.expense }
+            ]}>
+              {transaction.type === 'income' ? '+' : '-'}{formatCurrency(transaction.amount)}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      
+      {/* Espacio adicional para mover el botón más abajo */}
+      <View style={styles.bottomSpacing} />
+      
+      <FloatingActionButton 
+        onPress={() => router.push('/add-transaction')}
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: Colors.light.background,
+  },
+  header: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.md,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: Colors.light.text,
+    marginBottom: SPACING.xs,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: Colors.light.textSecondary,
+  },
+  balanceCard: {
+    marginHorizontal: SPACING.lg,
+    marginBottom: SPACING.lg,
+    padding: SPACING.lg,
+    backgroundColor: Colors.light.surface,
+    borderRadius: BORDER_RADIUS.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  balanceAmount: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: Colors.light.text,
+    textAlign: 'center',
+    marginBottom: SPACING.md,
+  },
+  balanceRow: {
     flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  balanceItem: {
     alignItems: 'center',
-    gap: 8,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  balanceLabel: {
+    fontSize: 14,
+    marginBottom: SPACING.xs,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  balanceValue: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  section: {
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: SPACING.lg,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: Colors.light.text,
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: Colors.light.primary,
+    fontWeight: '500',
+  },
+  transactionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.light.border,
+  },
+  transactionInfo: {
+    flex: 1,
+  },
+  transactionCategory: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.light.text,
+    marginBottom: SPACING.xs,
+  },
+  transactionDescription: {
+    fontSize: 14,
+    color: Colors.light.textSecondary,
+  },
+  transactionAmount: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 16,
+    color: Colors.light.textSecondary,
+  },
+  bottomSpacing: {
+    height: 80, // Espacio adicional para mover el botón más abajo
   },
 });
