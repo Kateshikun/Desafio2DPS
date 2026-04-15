@@ -1,13 +1,25 @@
 import { Stack, useRouter } from 'expo-router';
-import { useEffect} from 'react';
+import { useEffect, useState } from 'react';
 import { AppProvider } from '../context/AppContext';
 
 function AuthWrapper({ children }: { children: any }) {
   const router = useRouter();
+  const [isReady, setIsReady] = useState(false);
 
 //En teoria, aqui se deberia validar si entra la persona o no
 //Esta funcion sirve como un filtro en donde tiene que pasar si o si el login cuando se inicia la app
   useEffect(() => {
+    // Esperar a que el componente esté completamente montado
+    const timer = setTimeout(() => {
+      setIsReady(true);
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isReady) return;
+
     const checkAuth = async () => {
       try {
         router.replace('/login');
@@ -18,9 +30,9 @@ function AuthWrapper({ children }: { children: any }) {
     };
 
     checkAuth();
-  }, [router]);
+  }, [router, isReady]);
 
-  //Si los datos estuvieran bien entonces renderizamos el siguiente stack
+  //Luego renderizamos el stack principal
   return <>{children}</>;
 }
 
